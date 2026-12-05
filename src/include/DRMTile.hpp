@@ -13,6 +13,9 @@ namespace Aquamarine {
     // width and height across a connector's modes. Kept, unchanged, for
     // sessions without AQ_DRM_TILED_OUTPUTS so their behaviour does not move.
     bool hasDRMTileAggregateMaxima(const SDRMConnector::STileInfo& tile, const Hyprutils::Math::Vector2D& maxMode);
+    // AQ_SPLASH_ADOPT keeps a picture by leaving the primary plane out of
+    // commits, which tiled discovery and group commits cannot honour per head.
+    bool shouldAdoptDRMPicture(bool adoptRequested, bool nativeTiledOutputs);
     // Preserve the first head's preference order. An implicit modifier is only
     // retained when every head explicitly lists it; it is not a wildcard.
     std::vector<SDRMFormat> intersectDRMTileFormats(std::span<const std::vector<SDRMFormat>> heads);

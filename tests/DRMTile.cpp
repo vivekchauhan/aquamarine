@@ -79,6 +79,12 @@ int main() {
     EXPECT(hasDRMTileAggregateMaxima(members[0].tile, {}), false);
     EXPECT(hasDRMTileAggregateMaxima(members[0].tile, {5120, 2880}) && !hasDRMTileAggregateMode(members[0].tile, std::array{wide, tall}), true);
 
+    // Splash adoption is off whenever native tiled outputs are requested.
+    EXPECT(shouldAdoptDRMPicture(true, false), true);
+    EXPECT(shouldAdoptDRMPicture(true, true), false);
+    EXPECT(shouldAdoptDRMPicture(false, false), false);
+    EXPECT(shouldAdoptDRMPicture(false, true), false);
+
     auto plan = planDRMTiles(members);
     EXPECT(plan.has_value(), true);
     if (!plan)

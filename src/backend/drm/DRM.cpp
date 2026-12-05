@@ -2158,7 +2158,9 @@ drmModeModeInfo* Aquamarine::SDRMConnector::getCurrentMode() {
 // the console after a lastclose would be adopted too. Only connectors found while the backend starts
 // adopt. Atomic only: legacy clients see no ACTIVE, FB_ID or plane CRTC_ID.
 void Aquamarine::SDRMConnector::adoptPicture() {
-    static const bool ADOPT = envEnabled("AQ_SPLASH_ADOPT");
+    // Native tiled outputs replace whatever the CRTCs show with discovery and group
+    // commits that cannot keep one head's picture; never adopt in such a session.
+    static const bool ADOPT = shouldAdoptDRMPicture(envEnabled("AQ_SPLASH_ADOPT"), envEnabled("AQ_DRM_TILED_OUTPUTS"));
     if (!ADOPT || backend->backend->ready || !crtc || !backend->sessionActive())
         return;
 
