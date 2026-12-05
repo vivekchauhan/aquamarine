@@ -3800,6 +3800,10 @@ void Aquamarine::CDRMFB::import() {
     id = submitBuffer();
     importState->id = id;
     if (!id) {
+        // The preconditions submitBuffer() also checks held above, so this was a
+        // real ADDFB failure. Remember it, as upstream does, so the consumer stops
+        // offering this buffer for direct scanout instead of failing every frame.
+        buf->attachments.add(makeShared<CDRMBufferUnimportable>());
         drop();
         return;
     }

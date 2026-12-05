@@ -321,7 +321,14 @@ namespace Aquamarine {
             f.ops->addError   = EIO;
             require(!CDRMFB::create(b, f.backend), "failed ADDFB unexpectedly succeeded");
             require(f.ops->handleCloses == 2 && !f.ops->closes, "ADDFB failure lost handle obligations");
-            f.ops->addError = 0;
+            // As upstream: a buffer KMS rejected is marked unimportable and not retried.
+            require(b->attachments.has<CDRMBufferUnimportable>(), "ADDFB failure not remembered");
+            f.ops->addError       = 0;
+            const auto importsBefore = f.ops->imports, addsBefore = f.ops->adds;
+            require(!CDRMFB::create(b, f.backend) && f.ops->handleCloses == 2 && f.ops->imports == importsBefore && f.ops->adds == addsBefore,
+                    "unimportable buffer retried");
+            b               = makeShared<CBuffer>();
+            b->planes       = 3;
             auto fb         = CDRMFB::create(b, f.backend);
             require(!!fb && f.ops->handleCloses == 3, "multi-plane aliases not deduplicated");
             f.backend->shutdown();
