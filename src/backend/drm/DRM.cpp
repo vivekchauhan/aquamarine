@@ -59,7 +59,16 @@ static bool shouldSubmitCTM(SP<SDRMConnector> connector, const COutputState::SIn
     if (!(state.ctm == Mat3x3::identity()))
         return true;
 
-    return connector->crtc->props.values.ctm && !connector->crtc->atomic.ctmStateKnown;
+    if (!connector->crtc->props.values.ctm || connector->crtc->atomic.ctmStateKnown)
+        return false;
+
+    // No CTM in the kernel is the identity already. A blob would change nothing on screen,
+    // but some drivers modeset for a CTM appearing (msm), blanking what the CRTC shows.
+    uint64_t blob = 0;
+    if (getDRMProp(connector->backend->drmFD(), connector->crtc->id, connector->crtc->props.values.ctm, &blob) && !blob)
+        connector->crtc->atomic.ctmStateKnown = true;
+
+    return !connector->crtc->atomic.ctmStateKnown;
 }
 
 Aquamarine::CDRMBackend::CDRMBackend(SP<CBackend> backend_) : backend(backend_) {
