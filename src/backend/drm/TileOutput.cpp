@@ -26,7 +26,9 @@ bool Aquamarine::drmNativeTiledOutputsEnabled() {
 }
 
 void CDRMBackend::discoverTiledOutputs() {
-    if (shuttingDown() || !drmNativeTiledOutputsEnabled() || !atomic || shouldBlit() || !dumbAllocator || !sessionActive())
+    // Primary GPU only. Since upstream ea1f192 shouldBlit() is false for a rendererless
+    // (evdi) secondary device, whose CPU-copy fallback group commits do not implement.
+    if (shuttingDown() || !drmNativeTiledOutputsEnabled() || !atomic || shouldBlit() || primary || !dumbAllocator || !sessionActive())
         return;
 
     // Some single-monitor panels expose the other link only while their
@@ -93,7 +95,7 @@ void CDRMBackend::discoverTiledOutputs() {
 }
 
 void CDRMBackend::configureTiledOutputs() {
-    if (shuttingDown() || !drmNativeTiledOutputsEnabled() || !atomic || shouldBlit())
+    if (shuttingDown() || !drmNativeTiledOutputsEnabled() || !atomic || shouldBlit() || primary)
         return;
 
     std::unordered_map<uint32_t, std::vector<SP<SDRMConnector>>> groups;
