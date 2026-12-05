@@ -81,6 +81,7 @@ Aquamarine::CDRMBackend::CDRMBackend(SP<CBackend> backend_) : backend(backend_) 
                 if (connector->output)
                     cancelAsyncOutput(connector->output.get(), true);
                 connector->invalidateFrame();
+                connector->adoptedMode.reset();
             }
     });
 }
@@ -1807,6 +1808,7 @@ bool Aquamarine::SDRMConnector::init(drmModeConnector* connector) {
         backend->backend->log(AQ_LOG_ERROR, "drm: No CRTCs possible");
 
     setCRTC(getCurrentCRTC(connector));
+    adoptPicture();
 
     return true;
 }
@@ -1932,6 +1934,32 @@ drmModeModeInfo* Aquamarine::SDRMConnector::getCurrentMode() {
     drmModeFreeCrtc(drmCrtc);
 
     return modeInfo;
+}
+
+// With AQ_SPLASH_ADOPT=1, keep the picture our CRTC shows when we start, e.g. a boot splash's last
+// frame, until our first rendered frame. That the picture is ours to keep is the caller's promise:
+// the console after a lastclose would be adopted too. Only connectors found while the backend starts
+// adopt. Atomic only: legacy clients see no ACTIVE, FB_ID or plane CRTC_ID.
+void Aquamarine::SDRMConnector::adoptPicture() {
+    static const bool ADOPT = envEnabled("AQ_SPLASH_ADOPT");
+    if (!ADOPT || backend->backend->ready || !crtc || !backend->sessionActive())
+        return;
+
+    const int FD     = backend->drmFD();
+    uint64_t  active = 0, fb = 0, planeCRTC = 0;
+    getDRMProp(FD, crtc->id, crtc->props.values.active, &active);
+    getDRMProp(FD, crtc->primary->id, crtc->primary->props.values.fb_id, &fb);
+    getDRMProp(FD, crtc->primary->id, crtc->primary->props.values.crtc_id, &planeCRTC);
+    if (!active || !fb || planeCRTC != crtc->id)
+        return;
+
+    auto mode = getCurrentMode();
+    if (!mode)
+        return;
+
+    adoptedMode = *mode;
+    free(mode);
+    backend->backend->log(AQ_LOG_DEBUG, std::format("drm: {} adopts the picture on crtc {} ({}x{})", szName, crtc->id, adoptedMode->hdisplay, adoptedMode->vdisplay));
 }
 
 IOutput::SParsedEDID Aquamarine::SDRMConnector::parseEDID(std::vector<uint8_t> data) {
@@ -2327,6 +2355,7 @@ void Aquamarine::SDRMConnector::setCRTC(SP<SDRMCRTC> newCRTC) {
     invalidateFrame();
 
     crtc = newCRTC;
+    adoptedMode.reset();
 }
 
 void Aquamarine::SDRMConnector::onPresent(bool primary, bool cursor, DRMFBList* deferred) {
@@ -2861,6 +2890,18 @@ bool Aquamarine::CDRMOutput::commitState(bool onlyTest) {
 
     bool ok = connector->commitState(data);
 
+    // A commit that keeps an adopted picture leaves out the primary plane, which a test of the same
+    // state carries. If the kernel refuses it, the adoption ends, and the commit goes again as it would
+    // without one, as a modeset.
+    if (!ok && !onlyTest && connector->adoptedMode) {
+        backend->backend->log(AQ_LOG_DEBUG, std::format("drm: {} could not keep its adopted picture, committing without it", name));
+        connector->adoptedMode.reset();
+        data.modeset  = true;
+        data.blocking = true;
+        data.flags &= ~DRM_MODE_PAGE_FLIP_ASYNC;
+        ok = connector->commitState(data);
+    }
+
     // a buffer acquired only to validate/attempt the modeset isn't consumed by the
     // consumer: rewind the swapchain so the acquire cursor stays in sync with it.
     if (acquiredModesetBuffer && (onlyTest || !ok))
@@ -3127,6 +3168,10 @@ std::optional<std::chrono::steady_clock::time_point> Aquamarine::CDRMOutput::nex
     }
 
     return std::nullopt;
+}
+
+bool Aquamarine::CDRMOutput::showsAdoptedPicture() const {
+    return connector->adoptedMode.has_value();
 }
 
 uint32_t Aquamarine::CDRMOutput::commitCapabilities() const {

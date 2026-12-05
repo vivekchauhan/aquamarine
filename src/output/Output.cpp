@@ -24,6 +24,10 @@ uint32_t Aquamarine::IOutput::commitCapabilities() const {
     return 0;
 }
 
+bool Aquamarine::IOutput::showsAdoptedPicture() const {
+    return false;
+}
+
 Aquamarine::IOutput::SCommitSubmission Aquamarine::IOutput::commitAsync(const SCommitOptions& options) {
     return {
         .error = ENOTSUP,

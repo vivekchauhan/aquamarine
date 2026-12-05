@@ -250,6 +250,7 @@ namespace Aquamarine {
         virtual bool                                                      pendingIdleFrame();
         virtual uint32_t                                                  commitCapabilities() const;
         virtual SCommitSubmission                                         commitAsync(const SCommitOptions& options);
+        virtual bool                                                      showsAdoptedPicture() const;
         void                                                              releaseMgpuResources();
 
         int                                                               getConnectorID();
@@ -367,6 +368,7 @@ namespace Aquamarine {
         void                                           releaseFBReferences(DRMFBList* retired = nullptr);
         void                                           invalidateFrame();
         void                                           setCRTC(Hyprutils::Memory::CSharedPointer<SDRMCRTC> newCRTC);
+        void                                           adoptPicture();
 
         Hyprutils::Memory::CSharedPointer<CDRMOutput>  output;
         Hyprutils::Memory::CWeakPointer<CDRMBackend>   backend;
@@ -398,6 +400,10 @@ namespace Aquamarine {
         bool                                           maxBpcFailed = false;
 
         Hyprutils::Memory::CSharedPointer<SOutputMode> fallbackMode;
+
+        // AQ_SPLASH_ADOPT: the mode our CRTC was found showing a picture in, e.g. a boot splash's.
+        // Commits in that mode keep the picture until one brings a rendered frame; any other ends it.
+        std::optional<drmModeModeInfo> adoptedMode;
 
         struct {
             bool vrrEnabled = false;

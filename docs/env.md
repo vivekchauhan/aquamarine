@@ -8,6 +8,7 @@ Unless specified otherwise, a variable is enabled if and only if it's set to `1`
 `AQ_NO_ATOMIC` -> Disables drm atomic modesetting
 `AQ_MGPU_NO_EXPLICIT` -> Disables explicit syncing on mgpu buffers
 `AQ_NO_MODIFIERS` -> Disables modifiers for DRM buffers
+`AQ_SPLASH_ADOPT` -> An output found lit at startup, e.g. by a boot splash, keeps its picture until the first rendered frame if configured in the mode it was found in. Setting it vouches that whatever is lit at startup may stay on screen, a console included. Atomic modesetting only
 
 ### Input
 

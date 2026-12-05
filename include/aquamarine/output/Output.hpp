@@ -257,6 +257,7 @@ namespace Aquamarine {
         virtual bool                                                      pendingIdleFrame() = 0;
         virtual uint32_t                                                  commitCapabilities() const;
         virtual SCommitSubmission                                         commitAsync(const SCommitOptions& options);
+        virtual bool                                                      showsAdoptedPicture() const; // still shows a picture from before us (AQ_SPLASH_ADOPT)
 
         std::string                                                       name, description, make, model, serial;
         SParsedEDID                                                       parsedEDID;

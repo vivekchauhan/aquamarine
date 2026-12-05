@@ -78,9 +78,10 @@ bool Aquamarine::CDRMAtomicRequest::restateConnectors(SP<SDRMConnector> self) {
         add(c->crtc->id, c->crtc->props.values.active, 1);
         add(c->id, c->props.values.crtc_id, c->crtc->id);
 
-        // A head that has not scanned out yet has no buffer to restate; its
-        // existing plane state carries over untouched, which is what we want.
-        if (c->crtc->primary && c->crtc->primary->front) {
+        // A head that has not scanned out yet, or still shows an adopted picture,
+        // has no buffer to restate; its existing plane state carries over untouched,
+        // which is what we want.
+        if (c->crtc->primary && c->crtc->primary->front && !c->adoptedMode) {
             // planeProps reads per-connector state off `conn`, so point it at the
             // head we are restating rather than ours.
             const auto saved = conn;
@@ -271,6 +272,18 @@ void Aquamarine::CDRMAtomicRequest::addConnector(Hyprutils::Memory::CSharedPoint
 
     add(connector->crtc->id, connector->crtc->props.values.active, enable);
 
+    // an adopted picture stays while commits keep its mode and bring no rendered frame
+    bool keepPicture = false;
+    if (connector->adoptedMode && !data.test) {
+        const bool RENDERED = (data.committed & COutputState::AQ_OUTPUT_STATE_BUFFER) && !data.modeset;
+        keepPicture         = enable && !RENDERED && !memcmp(&data.modeInfo, &*connector->adoptedMode, sizeof(drmModeModeInfo));
+        if (!keepPicture) {
+            connector->adoptedMode.reset();
+            const auto WHY = !enable ? "disabled" : (RENDERED ? "a rendered frame" : "another mode");
+            backend->log(AQ_LOG_DEBUG, std::format("atomic drm: {} replaces its adopted picture: {}", connector->szName, WHY));
+        }
+    }
+
     if (enable) {
         if (connector->output->supportsExplicit && data.committed & COutputState::AQ_OUTPUT_STATE_EXPLICIT_OUT_FENCE)
             add(connector->crtc->id, connector->crtc->props.values.out_fence_ptr, (uintptr_t)&data.outputState.explicitOutFence);
@@ -287,13 +300,15 @@ void Aquamarine::CDRMAtomicRequest::addConnector(Hyprutils::Memory::CSharedPoint
         if (connector->crtc->props.values.vrr_enabled)
             add(connector->crtc->id, connector->crtc->props.values.vrr_enabled, (uint64_t)STATE.adaptiveSync);
 
-        planeProps(connector->crtc->primary, data.mainFB, connector->crtc->id, {}, STATE.colorRange);
+        if (!keepPicture) {
+            planeProps(connector->crtc->primary, data.mainFB, connector->crtc->id, {}, STATE.colorRange);
 
-        if (connector->output->supportsExplicit && (data.committed & COutputState::AQ_OUTPUT_STATE_EXPLICIT_IN_FENCE) && STATE.explicitInFence >= 0)
-            add(connector->crtc->primary->id, connector->crtc->primary->props.values.in_fence_fd, STATE.explicitInFence);
+            if (connector->output->supportsExplicit && (data.committed & COutputState::AQ_OUTPUT_STATE_EXPLICIT_IN_FENCE) && STATE.explicitInFence >= 0)
+                add(connector->crtc->primary->id, connector->crtc->primary->props.values.in_fence_fd, STATE.explicitInFence);
 
-        if (connector->crtc->primary->props.values.fb_damage_clips)
-            add(connector->crtc->primary->id, connector->crtc->primary->props.values.fb_damage_clips, data.atomic.fbDamage);
+            if (connector->crtc->primary->props.values.fb_damage_clips)
+                add(connector->crtc->primary->id, connector->crtc->primary->props.values.fb_damage_clips, data.atomic.fbDamage);
+        }
     } else {
         planeProps(connector->crtc->primary, nullptr, 0, {});
     }
