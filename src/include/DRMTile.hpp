@@ -9,6 +9,10 @@ namespace Aquamarine {
     // Internal helpers. TILE group IDs are only meaningful within one DRM device.
     std::optional<SDRMConnector::STileInfo> parseDRMTile(std::string_view blob);
     bool                                    hasDRMTileAggregateMode(const SDRMConnector::STileInfo& tile, std::span<const drmModeModeInfo> modes);
+    // The redundancy test the distribution build uses: independent maximum
+    // width and height across a connector's modes. Kept, unchanged, for
+    // sessions without AQ_DRM_TILED_OUTPUTS so their behaviour does not move.
+    bool hasDRMTileAggregateMaxima(const SDRMConnector::STileInfo& tile, const Hyprutils::Math::Vector2D& maxMode);
     // Preserve the first head's preference order. An implicit modifier is only
     // retained when every head explicitly lists it; it is not a wildcard.
     std::vector<SDRMFormat> intersectDRMTileFormats(std::span<const std::vector<SDRMFormat>> heads);

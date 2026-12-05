@@ -1313,6 +1313,7 @@ eBackendType Aquamarine::CDRMBackend::type() {
 }
 
 void Aquamarine::CDRMBackend::markRedundantTiles() {
+    const bool NATIVE_TILED = envEnabled("AQ_DRM_TILED_OUTPUTS");
     for (const auto& conn : connectors) {
         if (!conn->tiledOwner)
             conn->parseTileInfo();
@@ -1340,6 +1341,14 @@ void Aquamarine::CDRMBackend::markRedundantTiles() {
         // meaning the driver handles tiling internally
         SP<SDRMConnector> fullResConn;
         for (const auto& conn : members) {
+            // Without native tiled outputs keep the distribution's test unchanged.
+            if (!NATIVE_TILED) {
+                if (hasDRMTileAggregateMaxima(ti, conn->maxMode)) {
+                    fullResConn = conn;
+                    break;
+                }
+                continue;
+            }
             // Width and height must belong to the same usable mode. Independent
             // maxima can invent a full-panel mode that the connector never had.
             auto drmConn = drmModeGetConnectorCurrent(gpu->fd, conn->id);
@@ -1495,8 +1504,8 @@ void Aquamarine::CDRMBackend::scanConnectors() {
 
         conn->status = drmConn->connection;
 
-        // Only Omarchy's gained-modes reconnect in recheckOutputs() reads this; tiled-output
-        // decisions use real modes (hasDRMTileAggregateMode) instead of independent maxima.
+        // Read by Omarchy's gained-modes reconnect and, without AQ_DRM_TILED_OUTPUTS, by the
+        // distribution's redundant-tile test. Native tiled outputs use hasDRMTileAggregateMode.
         conn->maxMode = {};
         for (int i = 0; i < drmConn->count_modes; ++i) {
             conn->maxMode.x = std::max<double>(conn->maxMode.x, drmConn->modes[i].hdisplay);

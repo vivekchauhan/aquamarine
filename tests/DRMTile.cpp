@@ -71,6 +71,14 @@ int main() {
     full.flags |= DRM_MODE_FLAG_INTERLACE;
     EXPECT(hasDRMTileAggregateMode(members[0].tile, std::array{full}), false);
     EXPECT(hasDRMTileAggregateMode(members[0].tile, {}), false);
+    // Without AQ_DRM_TILED_OUTPUTS the distribution's maxima test is kept:
+    // independent maxima count, even when no single mode covers the panel.
+    EXPECT(hasDRMTileAggregateMaxima(members[0].tile, {5120, 2880}), true);
+    EXPECT(hasDRMTileAggregateMaxima(members[0].tile, {5120, 2879}), false);
+    EXPECT(hasDRMTileAggregateMaxima(members[0].tile, {2560, 2880}), false);
+    EXPECT(hasDRMTileAggregateMaxima(members[0].tile, {}), false);
+    EXPECT(hasDRMTileAggregateMaxima(members[0].tile, {5120, 2880}) && !hasDRMTileAggregateMode(members[0].tile, std::array{wide, tall}), true);
+
     auto plan = planDRMTiles(members);
     EXPECT(plan.has_value(), true);
     if (!plan)

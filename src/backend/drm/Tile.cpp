@@ -56,6 +56,13 @@ bool Aquamarine::hasDRMTileAggregateMode(const SDRMConnector::STileInfo& tile, s
     return std::ranges::any_of(modes, [width, height](const auto& mode) { return !(mode.flags & DRM_MODE_FLAG_INTERLACE) && mode.hdisplay >= width && mode.vdisplay >= height; });
 }
 
+bool Aquamarine::hasDRMTileAggregateMaxima(const SDRMConnector::STileInfo& tile, const Hyprutils::Math::Vector2D& maxMode) {
+    // Same arithmetic as the distribution's markRedundantTiles().
+    const int fullWidth  = tile.numHTile * tile.tileHSize;
+    const int fullHeight = tile.numVTile * tile.tileVSize;
+    return maxMode.x >= fullWidth && maxMode.y >= fullHeight;
+}
+
 static bool sameTiming(const drmModeModeInfo& a, const drmModeModeInfo& b) {
     return a.clock == b.clock && a.hdisplay == b.hdisplay && a.hsync_start == b.hsync_start && a.hsync_end == b.hsync_end && a.htotal == b.htotal && a.hskew == b.hskew &&
         a.vdisplay == b.vdisplay && a.vsync_start == b.vsync_start && a.vsync_end == b.vsync_end && a.vtotal == b.vtotal && a.vscan == b.vscan && a.flags == b.flags;
