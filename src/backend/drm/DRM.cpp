@@ -3212,7 +3212,10 @@ bool Aquamarine::CDRMOutput::commitState(bool onlyTest) {
         data.modeset  = true;
         data.blocking = true;
         data.flags &= ~DRM_MODE_PAGE_FLIP_ASYNC;
-        ok = connector->commitState(data);
+        ok = committedConnector->commitState(data);
+        // As after the first attempt: releasing retired buffers may detach us.
+        if (!usable())
+            return ok;
     }
 
     // a buffer acquired only to validate/attempt the modeset isn't consumed by the
@@ -3226,7 +3229,9 @@ bool Aquamarine::CDRMOutput::commitState(bool onlyTest) {
         data.modeset  = true;
         data.blocking = true;
         data.flags    = onlyTest ? 0 : DRM_MODE_PAGE_FLIP_EVENT;
-        ok            = connector->commitState(data);
+        ok            = committedConnector->commitState(data);
+        if (!usable())
+            return ok;
 
         if (!ok)
             connector->commitTainted = true;
