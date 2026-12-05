@@ -85,6 +85,14 @@ int main() {
     EXPECT(shouldAdoptDRMPicture(false, false), false);
     EXPECT(shouldAdoptDRMPicture(false, true), false);
 
+    // Gained-modes reconnect: unchanged for ordinary connectors, never for tiled heads.
+    EXPECT(shouldReconnectForGainedModes(true, true, false, 2560, false), true);
+    EXPECT(shouldReconnectForGainedModes(true, true, false, 2560, true), false);
+    EXPECT(shouldReconnectForGainedModes(true, true, true, 2560, false), false);
+    EXPECT(shouldReconnectForGainedModes(true, true, false, 0, false), false);
+    EXPECT(shouldReconnectForGainedModes(true, false, false, 2560, false), false);
+    EXPECT(shouldReconnectForGainedModes(false, true, false, 2560, false), false);
+
     auto plan = planDRMTiles(members);
     EXPECT(plan.has_value(), true);
     if (!plan)

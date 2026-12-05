@@ -16,6 +16,9 @@ namespace Aquamarine {
     // AQ_SPLASH_ADOPT keeps a picture by leaving the primary plane out of
     // commits, which tiled discovery and group commits cannot honour per head.
     bool shouldAdoptDRMPicture(bool adoptRequested, bool nativeTiledOutputs);
+    // A connected connector whose output has no modes yet reconnects once modes
+    // appear. Tiled heads are owned by their group and never reconnect alone.
+    bool shouldReconnectForGainedModes(bool connected, bool hasOutput, bool outputHasModes, double maxModeWidth, bool tiledOwned);
     // Preserve the first head's preference order. An implicit modifier is only
     // retained when every head explicitly lists it; it is not a wildcard.
     std::vector<SDRMFormat> intersectDRMTileFormats(std::span<const std::vector<SDRMFormat>> heads);
