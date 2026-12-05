@@ -1313,7 +1313,7 @@ eBackendType Aquamarine::CDRMBackend::type() {
 }
 
 void Aquamarine::CDRMBackend::markRedundantTiles() {
-    const bool NATIVE_TILED = envEnabled("AQ_DRM_TILED_OUTPUTS");
+    const bool NATIVE_TILED = drmNativeTiledOutputsEnabled();
     for (const auto& conn : connectors) {
         if (!conn->tiledOwner)
             conn->parseTileInfo();
@@ -2161,7 +2161,7 @@ drmModeModeInfo* Aquamarine::SDRMConnector::getCurrentMode() {
 void Aquamarine::SDRMConnector::adoptPicture() {
     // Native tiled outputs replace whatever the CRTCs show with discovery and group
     // commits that cannot keep one head's picture; never adopt in such a session.
-    static const bool ADOPT = shouldAdoptDRMPicture(envEnabled("AQ_SPLASH_ADOPT"), envEnabled("AQ_DRM_TILED_OUTPUTS"));
+    static const bool ADOPT = shouldAdoptDRMPicture(envEnabled("AQ_SPLASH_ADOPT"), drmNativeTiledOutputsEnabled());
     if (!ADOPT || backend->backend->ready || !crtc || !backend->sessionActive())
         return;
 

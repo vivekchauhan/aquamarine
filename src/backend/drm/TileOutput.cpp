@@ -20,8 +20,13 @@ using Hyprutils::Utils::CScopeGuard;
 template <typename T>
 using SP = CSharedPointer<T>;
 
+bool Aquamarine::drmNativeTiledOutputsEnabled() {
+    static const bool ENABLED = envEnabled("AQ_DRM_TILED_OUTPUTS");
+    return ENABLED;
+}
+
 void CDRMBackend::discoverTiledOutputs() {
-    if (shuttingDown() || !envEnabled("AQ_DRM_TILED_OUTPUTS") || !atomic || shouldBlit() || !dumbAllocator || !sessionActive())
+    if (shuttingDown() || !drmNativeTiledOutputsEnabled() || !atomic || shouldBlit() || !dumbAllocator || !sessionActive())
         return;
 
     // Some single-monitor panels expose the other link only while their
@@ -88,7 +93,7 @@ void CDRMBackend::discoverTiledOutputs() {
 }
 
 void CDRMBackend::configureTiledOutputs() {
-    if (shuttingDown() || !envEnabled("AQ_DRM_TILED_OUTPUTS") || !atomic || shouldBlit())
+    if (shuttingDown() || !drmNativeTiledOutputsEnabled() || !atomic || shouldBlit())
         return;
 
     std::unordered_map<uint32_t, std::vector<SP<SDRMConnector>>> groups;
